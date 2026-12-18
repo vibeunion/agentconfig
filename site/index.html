@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -121,7 +121,7 @@
 <body>
 <header>
   <h1>AgentConfig Bundle</h1>
-  <p>Generate and parse <code>agentconfig://</code> bundles locally in your browser. Nothing leaves this page.</p>
+  <p>在浏览器本地编码与解析 <code>agentconfig://</code>。绝不上传数据，密码只用于本地 Web Crypto 解密。</p>
 </header>
 <main>
   <section class="panel">
@@ -185,7 +185,7 @@
     <input type="text" id="encLabel" maxlength="80" placeholder="My setup" />
     <div class="row" style="margin-top:12px">
       <button id="encBtnUrl" type="button">Encode as URL</button>
-      <button id="encBtnFile" type="button" class="ghost">Encode as .acfg</button>
+      <button id="encBtnFile" type="button" class="ghost">Encode as .acfg / 下载文件</button>
     </div>
     <div id="encMsg" aria-live="polite"></div>
     <pre id="encOut"></pre>
@@ -200,8 +200,9 @@
         <label for="decPassword">Password (if encrypted)</label>
         <input type="password" id="decPassword" autocomplete="current-password" placeholder="password" />
       </div>
-      <button id="decBtn" type="button" style="align-self:flex-end">Decode</button>
+      <button id="decBtn" type="button" style="align-self:flex-end">Decode / 解析</button>
     </div>
+    <button id="decNormalize" type="button" class="ghost" style="margin-top:8px">修复链接空白 / 复制规范化链接</button>
     <div id="decMsg" aria-live="polite"></div>
     <div id="decMeta" class="meta"></div>
     <pre id="decOut"></pre>
@@ -219,6 +220,20 @@ const VERSION = 1;
 const PBKDF2_MIN_ITERATIONS = 100000;
 const PBKDF2_MAX_ITERATIONS = 1000000;
 const DEEP_LINK_MAX_BYTES = 20000;
+
+// Normalize copied links from chat, Markdown and full-width punctuation without changing the agentconfig scheme.
+const normalizeInput = (raw) => {
+  let value = String(raw ?? '').replace(/^\uFEFF/, '').trim();
+  value = value.replace(/^```(?:json|text|url)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  value = value.replace(/[\uFF1A]/g, ':').replace(/[\uFF1F]/g, '?').replace(/[\uFF1D]/g, '=').replace(/[\uFF06]/g, '&');
+  value = value.replace(/[\u00A0\u2000-\u200B\u3000]/g, ' ');
+  if (value.startsWith(SCHEME + '://')) {
+    const match = value.match(new RegExp('^' + SCHEME + '://[^\s<>"\u201c\u201d]+', 'i'));
+    if (match) value = match[0];
+    value = value.replace(/\s+/g, '');
+  }
+  return value;
+};
 const MAX_BUNDLE_BYTES = 1000000;
 const MODEL_TYPES = new Set(['text', 'multimodal', 'image-generation', 'video-generation']);
 const GENERATION_MODES = new Set(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video']);
@@ -494,7 +509,7 @@ const toDeepLink = (bundle) => {
 };
 
 const fromDeepLink = (url) => {
-  const parsed = new URL(url);
+  const parsed = new URL(normalizeInput(url));
   if (parsed.protocol !== SCHEME + ':') throw new Error('Unexpected scheme: ' + parsed.protocol);
   if (parsed.hostname !== 'import') throw new Error('Unexpected host: ' + parsed.hostname);
   if (parsed.searchParams.get('v') !== String(VERSION)) throw new Error('Unsupported deep-link version');
@@ -542,6 +557,7 @@ document.getElementById('encBtnFile').addEventListener('click', async () => {
   try {
     const bundle = await encodeFromForm();
     output.textContent = JSON.stringify(bundle, null, 2);
+    downloadBundle(bundle);
     showMessage(message, 'Encoded .acfg JSON (trust=' + bundle.trust + ')', 'ok');
   } catch (error) {
     showMessage(message, errorMessage(error), 'err');
@@ -549,12 +565,32 @@ document.getElementById('encBtnFile').addEventListener('click', async () => {
   }
 });
 
+
+document.getElementById('decNormalize').addEventListener('click', async () => {
+  const input = document.getElementById('decInput');
+  try {
+    const normalized = normalizeInput(input.value);
+    if (!normalized.startsWith(SCHEME + '://')) throw new Error('请输入 agentconfig:// 链接才能规范化');
+    input.value = normalized;
+    await navigator.clipboard.writeText(normalized);
+    showMessage(document.getElementById('decMsg'), '链接已去除 BOM、代码围栏、全角空格并复制到剪贴板', 'ok');
+  } catch (error) { showMessage(document.getElementById('decMsg'), errorMessage(error), 'err'); }
+});
+
+// Download a real .acfg file locally; no network request is made.
+const downloadBundle = (bundle) => {
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const anchor = document.createElement('a');
+  anchor.href = URL.createObjectURL(blob); anchor.download = (bundle.label || 'agentconfig') + '.acfg';
+  anchor.click(); URL.revokeObjectURL(anchor.href);
+};
+
 document.getElementById('decBtn').addEventListener('click', async () => {
   const message = document.getElementById('decMsg');
   const meta = document.getElementById('decMeta');
   const output = document.getElementById('decOut');
   try {
-    const raw = document.getElementById('decInput').value.trim();
+    const raw = normalizeInput(document.getElementById('decInput').value);
     if (!raw) throw new Error('Paste a deep link or .acfg JSON first');
     let bundle;
     if (raw.startsWith(SCHEME + '://')) {

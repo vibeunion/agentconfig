@@ -556,7 +556,8 @@ document.getElementById('encBtnFile').addEventListener('click', async () => {
   const output = document.getElementById('encOut');
   try {
     const bundle = await encodeFromForm();
-    output.textContent = JSON.stringify(decoded, null, 2);
+    output.textContent = JSON.stringify(bundle, null, 2);
+    downloadBundle(bundle);
     showMessage(message, 'Encoded .acfg JSON (trust=' + bundle.trust + ')', 'ok');
   } catch (error) {
     showMessage(message, errorMessage(error), 'err');

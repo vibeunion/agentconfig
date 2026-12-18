@@ -214,7 +214,6 @@
 
 <script>
 'use strict';
-'use strict';
 const I18N = {
   'zh-CN': {
     privacy:'在浏览器本地编码与解析 agentconfig://。绝不上传数据，密码只用于本地 Web Crypto 解密。',
@@ -236,7 +235,29 @@ const I18N = {
   }
 };
 const browserLanguage = /^zh(?:-|$)/i.test(navigator.language) ? 'zh-CN' : 'en';
-let language = localStorage.getItem('agentconfig-language') || browserLanguage;
+let language = ['zh-CN', 'en'].includes(localStorage.getItem('agentconfig-language')) ? localStorage.getItem('agentconfig-language') : browserLanguage;
+
+const ERROR_I18N = {
+  'Unexpected scheme:': ['协议不正确：','Unexpected scheme:'],
+  'Unexpected host:': ['主机不正确：','Unexpected host:'],
+  'Unsupported deep-link version': ['不支持的链接版本','Unsupported deep-link version'],
+  'Missing bundle parameter': ['缺少 bundle 参数','Missing bundle parameter'],
+  'Invalid bundle base64url payload': ['Bundle base64url 数据无效','Invalid bundle base64url payload'],
+  'Non-canonical bundle base64url payload': ['Bundle base64url 不是规范格式','Non-canonical bundle base64url payload'],
+  'Invalid payload envelope': ['payload 信封无效','Invalid payload envelope'],
+  'Invalid trust mode': ['trust 模式无效','Invalid trust mode'],
+  'Password must not be empty': ['密码不能为空','Password must not be empty'],
+  'Invalid encrypted payload': ['加密 payload 无效','Invalid encrypted payload'],
+  'Unsupported bundle version:': ['不支持的 Bundle 版本：','Unsupported bundle version:'],
+  'Bundle must be an object': ['Bundle 必须是对象','Bundle must be an object'],
+};
+const localizedError = (message) => {
+  const hit = Object.entries(ERROR_I18N).find(([prefix]) => message.startsWith(prefix));
+  if (!hit) return message;
+  const suffix = message.slice(hit[0].length);
+  return (language === 'zh-CN' ? hit[1][0] : hit[1][1]) + suffix;
+};
+
 const t = (key) => (I18N[language] && I18N[language][key]) || I18N.en[key] || key;
 const applyLanguage = () => {
   document.documentElement.lang = language;
@@ -249,6 +270,11 @@ const applyLanguage = () => {
   document.getElementById('encBtnFile').textContent = t('file');
   document.getElementById('decBtn').textContent = t('decodeBtn');
   document.getElementById('decNormalize').textContent = t('normalize');
+  const labels = document.querySelectorAll('label');
+  const labelMap = language === 'zh-CN' ? {'Config JSON (must contain pub)':'配置 JSON（必须包含 pub）','Password (optional)':'密码（可选）','Trust':'信任模式','Label':'标签','Paste agentconfig:// URL or .acfg JSON':'粘贴 agentconfig:// 链接或 .acfg JSON','Password (if encrypted)':'密码（如已加密）'} : {'Config JSON (must contain pub)':'Config JSON (must contain pub)','Password (optional)':'Password (optional)','Trust':'Trust','Label':'Label','Paste agentconfig:// URL or .acfg JSON':'Paste agentconfig:// URL or .acfg JSON','Password (if encrypted)':'Password (if encrypted)'};
+  labels.forEach((label) => { const key = label.textContent.trim(); if (labelMap[key]) label.childNodes[0].textContent = labelMap[key]; });
+  document.getElementById('encInput').setAttribute('aria-label', language === 'zh-CN' ? '配置 JSON' : 'Config JSON');
+  document.getElementById('decInput').setAttribute('aria-label', language === 'zh-CN' ? '待解析链接或文件' : 'Link or file to decode');
   document.querySelector('footer').firstChild.textContent = language === 'zh-CN' ? 'AgentConfig Bundle 规范 v1.4-draft · MIT License · ' : 'AgentConfig Bundle Spec v1.4-draft · MIT License · ';
 };
 
@@ -565,7 +591,7 @@ const showMessage = (element, message, type) => {
   box.textContent = String(message);
   element.replaceChildren(box);
 };
-const errorMessage = (error) => error instanceof Error ? error.message : String(error);
+const errorMessage = (error) => localizedError(error instanceof Error ? error.message : String(error));
 
 const encodeFromForm = async () => {
   const input = JSON.parse(document.getElementById('encInput').value);

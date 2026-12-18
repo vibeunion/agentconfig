@@ -223,14 +223,14 @@ const DEEP_LINK_MAX_BYTES = 20000;
 
 // Normalize copied links from chat, Markdown and full-width punctuation without changing the agentconfig scheme.
 const normalizeInput = (raw) => {
-  let value = String(raw ?? '').replace(/^\\uFEFF/, '').trim();
-  value = value.replace(/^```(?:json|text|url)?\\s*/i, '').replace(/\\s*```$/i, '').trim();
-  value = value.replace(/[\\uFF1A]/g, ':').replace(/[\\uFF1F]/g, '?').replace(/[\\uFF1D]/g, '=').replace(/[\\uFF06]/g, '&');
-  value = value.replace(/[\\u00A0\\u2000-\\u200B\\u3000]/g, ' ');
+  let value = String(raw ?? '').replace(/^\uFEFF/, '').trim();
+  value = value.replace(/^```(?:json|text|url)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  value = value.replace(/[\uFF1A]/g, ':').replace(/[\uFF1F]/g, '?').replace(/[\uFF1D]/g, '=').replace(/[\uFF06]/g, '&');
+  value = value.replace(/[\u00A0\u2000-\u200B\u3000]/g, ' ');
   if (value.startsWith(SCHEME + '://')) {
-    const match = value.match(new RegExp('^' + SCHEME + '://[^\\s<>"\\u201c\\u201d]+', 'i'));
+    const match = value.match(new RegExp('^' + SCHEME + '://[^\s<>"\u201c\u201d]+', 'i'));
     if (match) value = match[0];
-    value = value.replace(/\\s+/g, '');
+    value = value.replace(/\s+/g, '');
   }
   return value;
 };

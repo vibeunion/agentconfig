@@ -128,8 +128,8 @@
     <h2 id="encodeTitle">Encode — Config JSON to Bundle</h2>
     <p class="help">Models support <code>contextWindow</code>, <code>modelType</code>, <code>generationModes</code>, and JSON-safe <code>parameters</code>.</p>
     <div class="panel" style="padding:12px;margin-bottom:12px">
-      <label><input type="checkbox" id="manualMode" /> <span id="manualModeLabel">使用手工配置模式 / Use manual builder</span></label>
-      <div id="manualFields" hidden>
+      <label><input type="checkbox" id="manualMode" checked /> <span id="manualModeLabel">使用手工配置模式 / Use manual builder</span></label>
+      <div id="manualFields">
         <div class="row"><div style="flex:1"><label>Provider</label><input id="manualProvider" type="text" placeholder="provider-openai" /></div><div style="flex:1"><label>Model ID</label><input id="manualModel" type="text" placeholder="gpt-4.1" /></div></div>
         <div class="row"><div style="flex:1"><label>Alias</label><input id="manualAlias" type="text" placeholder="default" /></div><div style="flex:1"><label>API Base URL</label><input id="manualBase" type="text" placeholder="https://api.example.com/v1" /></div></div>
         <label>API Key / Secret</label><input id="manualKey" type="password" autocomplete="off" placeholder="仅在本地处理 / local only" />
@@ -137,7 +137,7 @@
         <div id="manualList" class="meta"></div>
       </div>
     </div>
-    <label for="encInput">Config JSON (must contain <code>pub</code>)</label>
+    <details id="advancedJson"><summary>高级 JSON / Advanced JSON</summary><label for="encInput">配置 JSON（必须包含 <code>pub</code>） / Config JSON (requires <code>pub</code>)</label>
     <textarea id="encInput" spellcheck="false">{
   "pub": {
     "mcp": [],
@@ -176,7 +176,7 @@
       "provider-multimodal": "https://api.example.com/v1"
     }
   }
-}</textarea>
+}</textarea></details>
     <div class="row">
       <div style="flex:1">
         <label for="encPassword">Password (optional)</label>
@@ -618,9 +618,12 @@ const manualToConfig = () => {
 const renderManualModels = () => {
   document.getElementById('manualList').textContent = manualModels.map((m, i) => (i + 1) + '. ' + m.provider + '/' + m.id + (m.alias ? ' (' + m.alias + ')' : '') + ' · ' + (m.key ? 'secret' : 'no secret')).join('\n');
 };
+document.getElementById('advancedJson').open = false;
+document.getElementById('encInput').disabled = true;
 document.getElementById('manualMode').addEventListener('change', (event) => {
   document.getElementById('manualFields').hidden = !event.target.checked;
   document.getElementById('encInput').disabled = event.target.checked;
+  document.getElementById('advancedJson').open = !event.target.checked;
 });
 document.getElementById('manualRemove').addEventListener('click', () => { manualModels.pop(); renderManualModels(); });
 document.getElementById('manualAdd').addEventListener('click', () => {

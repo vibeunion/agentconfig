@@ -133,7 +133,7 @@
         <div class="row"><div style="flex:1"><label>Provider</label><input id="manualProvider" type="text" placeholder="provider-openai" /></div><div style="flex:1"><label>Model ID</label><input id="manualModel" type="text" placeholder="gpt-4.1" /></div></div>
         <div class="row"><div style="flex:1"><label>Alias</label><input id="manualAlias" type="text" placeholder="default" /></div><div style="flex:1"><label>API Base URL</label><input id="manualBase" type="text" placeholder="https://api.example.com/v1" /></div></div>
         <label>API Key / Secret</label><input id="manualKey" type="password" autocomplete="off" placeholder="仅在本地处理 / local only" />
-        <button id="manualAdd" type="button" class="ghost" style="margin-top:8px">添加模型 / Add model</button>
+        <button id="manualAdd" type="button" class="ghost" style="margin-top:8px">添加模型 / Add model</button> <button id="manualRemove" type="button" class="ghost">删除最后一个 / Remove last</button>
         <div id="manualList" class="meta"></div>
       </div>
     </div>
@@ -622,6 +622,7 @@ document.getElementById('manualMode').addEventListener('change', (event) => {
   document.getElementById('manualFields').hidden = !event.target.checked;
   document.getElementById('encInput').disabled = event.target.checked;
 });
+document.getElementById('manualRemove').addEventListener('click', () => { manualModels.pop(); renderManualModels(); });
 document.getElementById('manualAdd').addEventListener('click', () => {
   const provider = document.getElementById('manualProvider').value.trim();
   const id = document.getElementById('manualModel').value.trim();

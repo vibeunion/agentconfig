@@ -109,6 +109,7 @@ export interface BundleInput {
   src?: string;
   hint?: string;
   trust?: AcbTrustMode;
+  credentialMode?: AcbCredentialMode;
   capabilities?: string[];
   pub: BundlePublicInput;
   secret?: BundleSecretInput;
@@ -143,12 +144,13 @@ const assertIterationCount = (iterations: number): void => {
 
 const assertSecretPolicy = (
   trust: AcbTrustMode,
+  credentialMode: AcbCredentialMode,
   secret: BundleSecret,
   encrypted: boolean,
 ): void => {
   if (!hasSecrets(secret)) return;
-  if (trust === AcbTrustMode.Shared) {
-    throw new Error('trust="shared" bundles MUST NOT carry provider credentials');
+  if (trust === AcbTrustMode.Shared && credentialMode !== AcbCredentialMode.Embedded) {
+    throw new Error('trust="shared" bundles require credentialMode="embedded" to carry credentials');
   }
   if (!encrypted) {
     throw new Error(
@@ -189,7 +191,7 @@ const validateParsedBundle = (bundle: ConfigBundle): ConfigBundle => {
   }
   const plainSecret = parsePlainSecret(bundle);
   if (plainSecret) {
-    assertSecretPolicy(bundle.trust, plainSecret, false);
+    assertSecretPolicy(bundle.trust, bundle.credentialMode, plainSecret, false);
   }
   return bundle;
 };
@@ -198,6 +200,7 @@ export const buildBundle = async (input: BundleInput): Promise<ConfigBundle> => 
   const pub = parseSchema(BundlePublicSchema, input.pub);
   const secret = parseSchema(BundleSecretSchema, input.secret ?? EMPTY_SECRET);
   const trust = parseSchema(AcbTrustModeSchema, input.trust ?? AcbTrustMode.Shared);
+  const credentialMode = input.credentialMode ?? 'none';
   const iterations = input.iterations ?? ACB_PBKDF2_MIN_ITERATIONS;
   assertIterationCount(iterations);
 
@@ -205,7 +208,7 @@ export const buildBundle = async (input: BundleInput): Promise<ConfigBundle> => 
   if (input.hint && input.password && input.hint.includes(input.password)) {
     throw new Error('Password hint MUST NOT contain the password');
   }
-  assertSecretPolicy(trust, secret, encrypted);
+  assertSecretPolicy(trust, credentialMode, secret, encrypted);
   const secretJson = JSON.stringify(secret);
 
   let payload: PayloadEnvelope;

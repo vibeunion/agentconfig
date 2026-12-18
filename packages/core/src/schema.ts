@@ -24,6 +24,8 @@ export type AcbSignatureAlgorithm =
   typeof AcbSignatureAlgorithm[keyof typeof AcbSignatureAlgorithm];
 
 export const AcbTrustMode = { Self: 'self', Shared: 'shared', Managed: 'managed' } as const;
+export const AcbCredentialMode = { None: 'none', Embedded: 'embedded' } as const;
+export type AcbCredentialMode = typeof AcbCredentialMode[keyof typeof AcbCredentialMode];
 export type AcbTrustMode = typeof AcbTrustMode[keyof typeof AcbTrustMode];
 
 export const AcbCapability = {
@@ -290,12 +292,15 @@ export const BundleSignatureSchema = openObject({
   /** Standard base64 of the 64-byte Ed25519 signature. */
   value: Type.String({ minLength: 4, maxLength: 256 }),
 });
+export const AcbCredentialModeSchema = Type.Union([Type.Literal('none'), Type.Literal('embedded')]);
+
 export const ConfigBundleSchema = openObject({
   schema: Type.Literal(ACB_SCHEMA_ID), v: Type.Literal(ACB_VERSION),
   created: Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
   label: optional(Type.String({ maxLength: 80 })),
   src: optional(Type.String({ maxLength: 32 })),
   trust: defaulted(AcbTrustModeSchema, AcbTrustMode.Shared),
+  credentialMode: defaulted(AcbCredentialModeSchema, 'none'),
   capabilities: defaulted(Type.Array(AcbCapabilitySchema), []),
   hint: optional(Type.String({ maxLength: 80 })),
   payload: PayloadEnvelopeSchema, pub: BundlePublicSchema,
@@ -348,7 +353,7 @@ export type BundleSecretInput = ({
 } & Record<string, unknown>) | undefined;
 export type ConfigBundleInput = Pick<ConfigBundle,
   'schema' | 'v' | 'created' | 'label' | 'src' | 'hint' | 'payload'> & {
-  trust?: AcbTrustMode; capabilities?: string[]; pub?: BundlePublicInput;
+  trust?: AcbTrustMode; credentialMode?: AcbCredentialMode; capabilities?: string[]; pub?: BundlePublicInput;
   sig?: BundleSignature;
 } & Record<string, unknown>;
 

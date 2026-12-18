@@ -7,6 +7,7 @@ import {
   ACB_SCHEMA_ID,
   ACB_VERSION,
   AcbEncryptionAlgorithm,
+  AcbCredentialMode,
   AcbModelGenerationMode,
   AcbModelType,
   AcbTrustMode,
@@ -134,16 +135,9 @@ describe('model metadata schema', () => {
 });
 
 describe('bundle trust and crypto policy', () => {
-  it('rejects credentials in shared bundles even when encrypted', async () => {
-    await expect(
-      buildBundle({
-        trust: AcbTrustMode.Shared,
-        pub: {},
-        secret: { secrets: { 'provider-a': { apiKey: 'EXAMPLE_ONLY' } } },
-        password: 'not-a-real-secret',
-        encrypt: encryptWithPassword,
-      }),
-    ).rejects.toThrow(/shared/);
+  it('allows explicitly embedded credentials in shared bundles when encrypted', async () => {
+    const bundle = await buildBundle({ trust: AcbTrustMode.Shared, pub: {}, secret: { secrets: { 'provider-a': { apiKey: 'EXAMPLE_ONLY' } } }, password: 'not-a-real-secret', encrypt: encryptWithPassword });
+    expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
   });
 
   it('requires encryption for self bundles carrying credentials', async () => {
@@ -223,5 +217,17 @@ describe('carrier validation', () => {
       futurePayload: 'x'.repeat(ACB_MAX_BUNDLE_BYTES),
     });
     expect(() => parseBundleFromFileString(oversized)).toThrow(/maximum decoded size/);
+  });
+});
+
+
+describe('credential mode policy', () => {
+  it('round-trips shared embedded credentials only when encrypted', async () => {
+    const secret = { secrets: { provider: { apiKey: 'secret' } } };
+    const bundle = await buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared, encrypt: encryptWithPassword, password: 'pass' });
+    expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
+    expect(parseBundle(bundle).credentialMode).toBe(AcbCredentialMode.Embedded);
+    await expect(revealSecret(bundle, 'pass', decryptWithPassword)).resolves.toMatchObject(secret);
+    await expect(buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared })).rejects.toThrow(/embedded|encrypted/);
   });
 });

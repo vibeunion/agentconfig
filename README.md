@@ -155,3 +155,8 @@ node packages/cli/dist/index.js decode my.acfg \
 ## License
 
 MIT
+
+
+## Credential mode (protocol draft)
+
+Bundles use `credentialMode: "none"` when no provider credentials are present. When credentials are present, producers default to `credentialMode: "embedded"`; embedded credentials must use PBKDF2-SHA256-AES-256-GCM encryption. `trust: "shared"` remains credential-free unless this explicit embedded mode is selected. URL-fragment key delivery is reserved for the Pages one-click import follow-up and must warn that anyone holding the complete link can use the API key.

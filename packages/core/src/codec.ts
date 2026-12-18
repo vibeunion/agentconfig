@@ -200,7 +200,7 @@ export const buildBundle = async (input: BundleInput): Promise<ConfigBundle> => 
   const pub = parseSchema(BundlePublicSchema, input.pub);
   const secret = parseSchema(BundleSecretSchema, input.secret ?? EMPTY_SECRET);
   const trust = parseSchema(AcbTrustModeSchema, input.trust ?? AcbTrustMode.Shared);
-  const credentialMode = input.credentialMode ?? 'none';
+  const credentialMode = input.credentialMode ?? (hasSecrets(secret) ? 'embedded' : 'none');
   const iterations = input.iterations ?? ACB_PBKDF2_MIN_ITERATIONS;
   assertIterationCount(iterations);
 

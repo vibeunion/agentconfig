@@ -120,12 +120,12 @@
 </head>
 <body>
 <header>
-  <h1>AgentConfig Bundle</h1>
-  <p>在浏览器本地编码与解析 <code>agentconfig://</code>。绝不上传数据，密码只用于本地 Web Crypto 解密。</p>
+  <div class="row" style="justify-content:space-between"><h1>AgentConfig Bundle</h1><label style="margin:0"><span id="languageLabel">语言 / Language</span> <select id="languageSelect" aria-label="Language"><option value="zh-CN">中文</option><option value="en">English</option></select></label></div>
+  <p id="privacyNote">在浏览器本地编码与解析 <code>agentconfig://</code>。绝不上传数据，密码只用于本地 Web Crypto 解密。</p>
 </header>
 <main>
   <section class="panel">
-    <h2>Encode — Config JSON to Bundle</h2>
+    <h2 id="encodeTitle">Encode — Config JSON to Bundle</h2>
     <p class="help">Models support <code>contextWindow</code>, <code>modelType</code>, <code>generationModes</code>, and JSON-safe <code>parameters</code>.</p>
     <label for="encInput">Config JSON (must contain <code>pub</code>)</label>
     <textarea id="encInput" spellcheck="false">{
@@ -192,7 +192,7 @@
   </section>
 
   <section class="panel">
-    <h2>Decode — Bundle to JSON</h2>
+    <h2 id="decodeTitle">Decode — Bundle to JSON</h2>
     <label for="decInput">Paste <code>agentconfig://</code> URL or .acfg JSON</label>
     <textarea id="decInput" spellcheck="false" placeholder="agentconfig://import?v=1&amp;bundle=..."></textarea>
     <div class="row" style="margin-top:8px">
@@ -214,6 +214,44 @@
 
 <script>
 'use strict';
+'use strict';
+const I18N = {
+  'zh-CN': {
+    privacy:'在浏览器本地编码与解析 agentconfig://。绝不上传数据，密码只用于本地 Web Crypto 解密。',
+    encode:'编码 — 从配置 JSON 生成 Bundle', decode:'解析 — 从 Bundle 还原 JSON',
+    language:'语言 / Language', url:'编码为 URL', file:'编码为 .acfg / 下载文件', decodeBtn:'解析 / Decode',
+    normalize:'修复链接空白 / 复制规范化链接', encrypted:'加密 Bundle — 输入密码后显示 secret 部分',
+    decrypted:'已解密并验证', plain:'明文 Bundle — secret 部分验证通过',
+    copied:'链接已清理 BOM、代码围栏、全角符号并复制', needLink:'请输入 agentconfig:// 链接才能规范化',
+    empty:'请先粘贴 deep link 或 .acfg JSON', noUpload:'本页面不上传任何数据，所有密码操作仅在本地完成。'
+  },
+  en: {
+    privacy:'Encode and decode agentconfig:// locally. Nothing is uploaded; passwords are used only for local Web Crypto decryption.',
+    encode:'Encode — Config JSON to Bundle', decode:'Decode — Bundle to JSON',
+    language:'Language', url:'Encode as URL', file:'Encode as .acfg / Download file', decodeBtn:'Decode',
+    normalize:'Fix link whitespace / Copy normalized link', encrypted:'Encrypted bundle — enter the password to reveal its secret section',
+    decrypted:'Decrypted and validated', plain:'Plain bundle — secret section validated',
+    copied:'Removed BOM, fences and full-width symbols; normalized link copied', needLink:'Enter an agentconfig:// link to normalize',
+    empty:'Paste a deep link or .acfg JSON first', noUpload:'Nothing is uploaded; all password operations stay local.'
+  }
+};
+const browserLanguage = /^zh(?:-|$)/i.test(navigator.language) ? 'zh-CN' : 'en';
+let language = localStorage.getItem('agentconfig-language') || browserLanguage;
+const t = (key) => (I18N[language] && I18N[language][key]) || I18N.en[key] || key;
+const applyLanguage = () => {
+  document.documentElement.lang = language;
+  document.getElementById('languageSelect').value = language;
+  document.getElementById('languageLabel').textContent = t('language');
+  document.getElementById('privacyNote').textContent = t('privacy');
+  document.getElementById('encodeTitle').textContent = t('encode');
+  document.getElementById('decodeTitle').textContent = t('decode');
+  document.getElementById('encBtnUrl').textContent = t('url');
+  document.getElementById('encBtnFile').textContent = t('file');
+  document.getElementById('decBtn').textContent = t('decodeBtn');
+  document.getElementById('decNormalize').textContent = t('normalize');
+  document.querySelector('footer').firstChild.textContent = language === 'zh-CN' ? 'AgentConfig Bundle 规范 v1.4-draft · MIT License · ' : 'AgentConfig Bundle Spec v1.4-draft · MIT License · ';
+};
+
 const SCHEME = 'agentconfig';
 const SCHEMA_ID = 'agentconfig-bundle';
 const VERSION = 1;
@@ -537,6 +575,9 @@ const encodeFromForm = async () => {
   return buildBundle(input);
 };
 
+document.getElementById('languageSelect').addEventListener('change', (event) => { language = event.target.value; localStorage.setItem('agentconfig-language', language); applyLanguage(); });
+applyLanguage();
+
 document.getElementById('encBtnUrl').addEventListener('click', async () => {
   const message = document.getElementById('encMsg');
   const output = document.getElementById('encOut');
@@ -570,10 +611,10 @@ document.getElementById('decNormalize').addEventListener('click', async () => {
   const input = document.getElementById('decInput');
   try {
     const normalized = normalizeInput(input.value);
-    if (!normalized.startsWith(SCHEME + '://')) throw new Error('请输入 agentconfig:// 链接才能规范化');
+    if (!normalized.startsWith(SCHEME + '://')) throw new Error(t('needLink'));
     input.value = normalized;
     await navigator.clipboard.writeText(normalized);
-    showMessage(document.getElementById('decMsg'), '链接已去除 BOM、代码围栏、全角空格并复制到剪贴板', 'ok');
+    showMessage(document.getElementById('decMsg'), t('copied'), 'ok');
   } catch (error) { showMessage(document.getElementById('decMsg'), errorMessage(error), 'err'); }
 });
 
@@ -591,7 +632,7 @@ document.getElementById('decBtn').addEventListener('click', async () => {
   const output = document.getElementById('decOut');
   try {
     const raw = normalizeInput(document.getElementById('decInput').value);
-    if (!raw) throw new Error('Paste a deep link or .acfg JSON first');
+    if (!raw) throw new Error(t('empty'));
     let bundle;
     if (raw.startsWith(SCHEME + '://')) {
       bundle = fromDeepLink(raw);
@@ -605,16 +646,16 @@ document.getElementById('decBtn').addEventListener('click', async () => {
       const secret = parseSecretText(decodeUtf8(fromB64(bundle.payload.ct, 'plaintext secret payload')));
       assertSecretPolicy(bundle.trust, secret, false);
       decoded.__secret = secret;
-      showMessage(message, 'Plain bundle — secret section validated', 'ok');
+      showMessage(message, t('plain'), 'ok');
     } else {
       const password = document.getElementById('decPassword').value;
       if (!password) {
-        showMessage(message, 'Encrypted bundle — enter the password to reveal its secret section', 'err');
+        showMessage(message, t('encrypted'), 'err');
       } else {
         const secret = parseSecretText(await decrypt(bundle.payload, password));
         assertSecretPolicy(bundle.trust, secret, true);
         decoded.__secret = secret;
-        showMessage(message, 'Decrypted and validated', 'ok');
+        showMessage(message, t('decrypted'), 'ok');
       }
     }
     output.textContent = JSON.stringify(decoded, null, 2);

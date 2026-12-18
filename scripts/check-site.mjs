@@ -6,7 +6,7 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(
 
 if (scripts.length === 0) throw new Error('site/index.html contains no inline script');
 if (!html.includes('const normalizeInput') || !html.includes('replace(/^\\uFEFF/')) throw new Error('site normalizer missing BOM handling');
-if (!html.includes("replace(/\\\\s+/g, '')")) throw new Error('site normalizer missing folded-link whitespace handling');
+if (!html.includes("replace(/\\s+/g, '')")) throw new Error('site normalizer missing folded-link whitespace handling');
 if (!html.includes('downloadBundle')) throw new Error('site download flow missing');
 if (/\binnerHTML\b/.test(scripts.join('\n'))) {
   throw new Error('Unsafe innerHTML assignment found in site script; use textContent/DOM nodes');

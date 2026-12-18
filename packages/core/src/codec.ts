@@ -10,6 +10,7 @@ import {
   ACB_SCHEMA_ID,
   ACB_VERSION,
   AcbCapability,
+  AcbCredentialMode,
   AcbEncryptionAlgorithm,
   AcbTrustMode,
   AcbTrustModeSchema,

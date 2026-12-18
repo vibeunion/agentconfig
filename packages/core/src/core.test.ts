@@ -234,7 +234,7 @@ describe('credential mode policy', () => {
     const bundle = await buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared, encrypt: encryptWithPassword, password: 'pass' });
     expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
     expect(parseBundle(bundle).credentialMode).toBe(AcbCredentialMode.Embedded);
-    await expect(revealSecret(bundle, 'pass')).resolves.toEqual(secret);
+    await expect(revealSecret(bundle, 'pass', decryptWithPassword)).resolves.toEqual(secret);
     await expect(buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared })).rejects.toThrow(/embedded|encrypted/);
   });
 });

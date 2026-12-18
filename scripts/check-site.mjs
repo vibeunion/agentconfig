@@ -9,7 +9,7 @@ if (!html.includes('const normalizeInput') || !html.includes('replace(/^\\uFEFF/
 if (!html.includes("replace(/\\s+/g, '')")) throw new Error('site normalizer missing folded-link whitespace handling');
 if (!html.includes('downloadBundle')) throw new Error('site download flow missing');
 if (!html.includes('manualToConfig') || !html.includes('manualModels') || !html.includes('manualRemove')) throw new Error('manual builder flow missing');
-if (!html.includes('id="manualMode" checked') || !html.includes('id="advancedJson"') || !html.includes('advancedJson').toString()) throw new Error('manual default mode controls missing');
+if (!html.includes('id="manualMode" checked') || !html.includes('id="advancedJson"') || !html.includes('advancedJson')) throw new Error('manual default mode controls missing');
 if (!html.includes('const I18N') || !html.includes('ERROR_I18N') || !html.includes('languageSelect') || !html.includes('localStorage.getItem')) throw new Error('site i18n/language preference missing');
 if (!html.includes("['zh-CN', 'en'].includes")) throw new Error('site language fallback validation missing');
 if (/\binnerHTML\b/.test(scripts.join('\n'))) {

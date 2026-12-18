@@ -241,6 +241,7 @@ export const buildBundle = async (input: BundleInput): Promise<ConfigBundle> => 
     src: input.src,
     hint: input.hint,
     trust,
+    credentialMode,
     capabilities: input.capabilities ?? deriveCapabilities(pub),
     payload,
     pub,

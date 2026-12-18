@@ -7,6 +7,7 @@ import {
   ACB_SCHEMA_ID,
   ACB_VERSION,
   AcbEncryptionAlgorithm,
+  AcbCredentialMode,
   AcbModelGenerationMode,
   AcbModelType,
   AcbTrustMode,
@@ -223,5 +224,16 @@ describe('carrier validation', () => {
       futurePayload: 'x'.repeat(ACB_MAX_BUNDLE_BYTES),
     });
     expect(() => parseBundleFromFileString(oversized)).toThrow(/maximum decoded size/);
+  });
+});
+
+
+describe('credential mode policy', () => {
+  it('round-trips shared embedded credentials only when encrypted', async () => {
+    const secret = { secrets: { provider: { apiKey: 'secret' } } };
+    const bundle = await buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared, encrypt: encryptWithPassword, password: 'pass' });
+    expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
+    expect(parseBundle(bundle).credentialMode).toBe(AcbCredentialMode.Embedded);
+    await expect(buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared })).rejects.toThrow(/embedded|encrypted/);
   });
 });

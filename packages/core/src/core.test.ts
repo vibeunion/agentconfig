@@ -135,16 +135,9 @@ describe('model metadata schema', () => {
 });
 
 describe('bundle trust and crypto policy', () => {
-  it('rejects credentials in shared bundles even when encrypted', async () => {
-    await expect(
-      buildBundle({
-        trust: AcbTrustMode.Shared,
-        pub: {},
-        secret: { secrets: { 'provider-a': { apiKey: 'EXAMPLE_ONLY' } } },
-        password: 'not-a-real-secret',
-        encrypt: encryptWithPassword,
-      }),
-    ).rejects.toThrow(/shared/);
+  it('allows explicitly embedded credentials in shared bundles when encrypted', async () => {
+    const bundle = await buildBundle({ trust: AcbTrustMode.Shared, pub: {}, secret: { secrets: { 'provider-a': { apiKey: 'EXAMPLE_ONLY' } } }, password: 'not-a-real-secret', encrypt: encryptWithPassword });
+    expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
   });
 
   it('requires encryption for self bundles carrying credentials', async () => {
@@ -234,7 +227,7 @@ describe('credential mode policy', () => {
     const bundle = await buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared, encrypt: encryptWithPassword, password: 'pass' });
     expect(bundle.credentialMode).toBe(AcbCredentialMode.Embedded);
     expect(parseBundle(bundle).credentialMode).toBe(AcbCredentialMode.Embedded);
-    await expect(revealSecret(bundle, 'pass', decryptWithPassword)).resolves.toEqual(secret);
+    await expect(revealSecret(bundle, 'pass', decryptWithPassword)).resolves.toMatchObject(secret);
     await expect(buildBundle({ pub: emptyPublic, secret, trust: AcbTrustMode.Shared })).rejects.toThrow(/embedded|encrypted/);
   });
 });

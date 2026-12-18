@@ -349,6 +349,7 @@ export const revealSecret = async (
   }
   assertSecretPolicy(
     bundle.trust,
+    bundle.credentialMode,
     secret,
     payload.alg === AcbEncryptionAlgorithm.Pbkdf2Sha256Aes256Gcm,
   );

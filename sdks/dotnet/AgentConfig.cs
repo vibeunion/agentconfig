@@ -6,7 +6,7 @@ public sealed record AgentConfigBundle(JsonElement Raw, string Trust, string Cre
 public static class BundleCodec {
  public static AgentConfigBundle Parse(string input,string? password=null) {
   var text=input.Trim();
-  if(text.StartsWith("agentconfig://",StringComparison.OrdinalIgnoreCase)){var uri=new Uri(text);var q=System.Web.HttpUtility.ParseQueryString(uri.Query);text=Encoding.UTF8.GetString(B64Url(q["bundle"]??throw new FormatException("Missing bundle parameter")));}
+  if(text.StartsWith("agentconfig://",StringComparison.OrdinalIgnoreCase)){var uri=new Uri(text);var raw=uri.Query.TrimStart('?').Split('&').Select(x=>x.Split('=',2)).FirstOrDefault(x=>x[0]=="bundle")?.ElementAtOrDefault(1);text=Encoding.UTF8.GetString(B64Url(Uri.UnescapeDataString(raw??throw new FormatException("Missing bundle parameter"))));}
   using var doc=JsonDocument.Parse(text); var root=doc.RootElement.Clone();
   var trust=root.TryGetProperty("trust",out var t)?t.GetString()??"shared":"shared"; var mode=root.TryGetProperty("credentialMode",out var cm)?cm.GetString()??"none":"none"; var pub=root.GetProperty("pub").Clone(); var p=root.GetProperty("payload"); JsonElement secret;
   if(p.GetProperty("alg").GetString()=="none") secret=JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(p.GetProperty("ct").GetString()!))).RootElement.Clone();

@@ -127,6 +127,16 @@
   <section class="panel">
     <h2 id="encodeTitle">Encode — Config JSON to Bundle</h2>
     <p class="help">Models support <code>contextWindow</code>, <code>modelType</code>, <code>generationModes</code>, and JSON-safe <code>parameters</code>.</p>
+    <div class="panel" style="padding:12px;margin-bottom:12px">
+      <label><input type="checkbox" id="manualMode" /> <span id="manualModeLabel">使用手工配置模式 / Use manual builder</span></label>
+      <div id="manualFields" hidden>
+        <div class="row"><div style="flex:1"><label>Provider</label><input id="manualProvider" type="text" placeholder="provider-openai" /></div><div style="flex:1"><label>Model ID</label><input id="manualModel" type="text" placeholder="gpt-4.1" /></div></div>
+        <div class="row"><div style="flex:1"><label>Alias</label><input id="manualAlias" type="text" placeholder="default" /></div><div style="flex:1"><label>API Base URL</label><input id="manualBase" type="text" placeholder="https://api.example.com/v1" /></div></div>
+        <label>API Key / Secret</label><input id="manualKey" type="password" autocomplete="off" placeholder="仅在本地处理 / local only" />
+        <button id="manualAdd" type="button" class="ghost" style="margin-top:8px">添加模型 / Add model</button>
+        <div id="manualList" class="meta"></div>
+      </div>
+    </div>
     <label for="encInput">Config JSON (must contain <code>pub</code>)</label>
     <textarea id="encInput" spellcheck="false">{
   "pub": {
@@ -593,8 +603,35 @@ const showMessage = (element, message, type) => {
 };
 const errorMessage = (error) => localizedError(error instanceof Error ? error.message : String(error));
 
+const manualModels = [];
+const manualToConfig = () => {
+  if (!manualModels.length) throw new Error(language === 'zh-CN' ? '请至少添加一个模型' : 'Add at least one model');
+  const models = manualModels.map(({ provider, id, alias }) => ({ provider, id, ...(alias ? { alias } : {}) }));
+  const endpoints = {};
+  const secrets = {};
+  manualModels.forEach((item) => {
+    if (item.base) endpoints[item.provider] = item.base;
+    if (item.key) secrets[item.provider] = item.key;
+  });
+  return { pub: { mcp: [], models, skills: [], prompts: [], agents: [], resources: [] }, secret: { endpoints, secrets } };
+};
+const renderManualModels = () => {
+  document.getElementById('manualList').textContent = manualModels.map((m, i) => (i + 1) + '. ' + m.provider + '/' + m.id + (m.alias ? ' (' + m.alias + ')' : '') + ' · ' + (m.key ? 'secret' : 'no secret')).join('\n');
+};
+document.getElementById('manualMode').addEventListener('change', (event) => {
+  document.getElementById('manualFields').hidden = !event.target.checked;
+  document.getElementById('encInput').disabled = event.target.checked;
+});
+document.getElementById('manualAdd').addEventListener('click', () => {
+  const provider = document.getElementById('manualProvider').value.trim();
+  const id = document.getElementById('manualModel').value.trim();
+  if (!provider || !id) { showMessage(document.getElementById('encMsg'), language === 'zh-CN' ? 'Provider 和 Model ID 不能为空' : 'Provider and Model ID are required', 'err'); return; }
+  manualModels.push({ provider, id, alias: document.getElementById('manualAlias').value.trim(), base: document.getElementById('manualBase').value.trim(), key: document.getElementById('manualKey').value });
+  renderManualModels();
+});
+
 const encodeFromForm = async () => {
-  const input = JSON.parse(document.getElementById('encInput').value);
+  const input = document.getElementById('manualMode').checked ? manualToConfig() : JSON.parse(document.getElementById('encInput').value);
   input.password = document.getElementById('encPassword').value || undefined;
   input.trust = document.getElementById('encTrust').value;
   input.label = document.getElementById('encLabel').value || undefined;
